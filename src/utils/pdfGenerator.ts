@@ -1,20 +1,16 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { MonthlyStats, Transaction } from '../types/finance';
-import { formatDateIndonesian, formatRupiah, MONTH_NAMES_ID } from './formatters';
+import { PeriodStats, Transaction } from '../types/finance';
+import { formatDateIndonesian, formatRupiah } from './formatters';
 
 interface GeneratePdfOptions {
-  stats: MonthlyStats;
+  stats: PeriodStats;
   transactions: Transaction[];
-  month: number;
-  year: number;
 }
 
-export function generateMonthlyReportPdf({
+export function generatePeriodReportPdf({
   stats,
   transactions,
-  month,
-  year,
 }: GeneratePdfOptions): void {
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -22,7 +18,6 @@ export function generateMonthlyReportPdf({
     format: 'a4',
   });
 
-  const monthName = MONTH_NAMES_ID[month];
   const pageHeight = doc.internal.pageSize.getHeight();
   const pageWidth = doc.internal.pageSize.getWidth();
 
@@ -33,18 +28,18 @@ export function generateMonthlyReportPdf({
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
-  doc.text('LAPORAN KEUANGAN BULANAN', 14, 12);
+  doc.text('LAPORAN KEUANGAN', 14, 12);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(203, 213, 225); // slate-300
   doc.text('BukuKas Rupiah — Catatan Harian & Rekapitulasi Kas Finansial', 14, 18);
 
-  // Period Badge on top right
+  // Period Label on top right
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
+  doc.setFontSize(10.5);
   doc.setTextColor(255, 255, 255);
-  doc.text(`${monthName.toUpperCase()} ${year}`, pageWidth - 14, 13, { align: 'right' });
+  doc.text(stats.periodLabel.toUpperCase(), pageWidth - 14, 13, { align: 'right' });
 
   const printTimeStr = new Date().toLocaleDateString('id-ID', {
     day: 'numeric',
@@ -54,16 +49,21 @@ export function generateMonthlyReportPdf({
     minute: '2-digit',
   });
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
+  doc.setFontSize(7.5);
   doc.setTextColor(148, 163, 184); // slate-400
-  doc.text(`Dicetak: ${printTimeStr}`, pageWidth - 14, 18, { align: 'right' });
+  doc.text(
+    `${formatDateIndonesian(stats.startDate)} – ${formatDateIndonesian(stats.endDate)} (${stats.daysCount} hari) | Dicetak: ${printTimeStr}`,
+    pageWidth - 14,
+    18.5,
+    { align: 'right' }
+  );
 
   // 2. Ringkasan Keuangan Box (Summary Grid)
   let yPos = 35;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.setTextColor(30, 41, 59); // slate-800
-  doc.text('I. RINGKASAN ARUS KAS BULAN INI', 14, yPos);
+  doc.text('I. RINGKASAN ARUS KAS PERIODE INI', 14, yPos);
 
   yPos += 4;
   const cardWidth = (pageWidth - 28 - 9) / 4;
@@ -75,7 +75,7 @@ export function generateMonthlyReportPdf({
   doc.roundedRect(14, yPos, cardWidth, cardHeight, 2, 2, 'FD');
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
-  doc.setTextColor(22, 101, 52); // emerald-800
+  doc.setTextColor(22, 101, 52);
   doc.text('TOTAL PEMASUKAN', 17, yPos + 6);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
@@ -89,7 +89,7 @@ export function generateMonthlyReportPdf({
   doc.roundedRect(xBox2, yPos, cardWidth, cardHeight, 2, 2, 'FD');
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
-  doc.setTextColor(159, 18, 57); // rose-800
+  doc.setTextColor(159, 18, 57);
   doc.text('TOTAL PENGELUARAN', xBox2 + 3, yPos + 6);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
@@ -112,7 +112,7 @@ export function generateMonthlyReportPdf({
   const netText = (isSurplus ? '+ ' : '- ') + formatRupiah(Math.abs(stats.netBalance));
   doc.text(netText, xBox3 + 3, yPos + 14);
 
-  // Box 4: Total Transaksi & Rasio Tabungan
+  // Box 4: Total Transaksi
   const xBox4 = xBox3 + cardWidth + 3;
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(226, 232, 240);
@@ -128,7 +128,7 @@ export function generateMonthlyReportPdf({
 
   yPos += cardHeight + 8;
 
-  // 3. Section: Rincian Pengeluaran untuk apa saja & Pemasukan dari mana saja (Side by side or sequential tables)
+  // 3. Section: Rincian Kategori Pemasukan & Pengeluaran
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.setTextColor(30, 41, 59);
@@ -136,7 +136,6 @@ export function generateMonthlyReportPdf({
 
   yPos += 3;
 
-  // Expense table rows
   const expenseRows = stats.expenseCategories.map((c, idx) => [
     `${idx + 1}`,
     c.name,
@@ -146,10 +145,9 @@ export function generateMonthlyReportPdf({
   ]);
 
   if (expenseRows.length === 0) {
-    expenseRows.push(['-', 'Tidak ada pengeluaran pada bulan ini', '-', 'Rp 0', '0%']);
+    expenseRows.push(['-', 'Tidak ada pengeluaran pada periode ini', '-', 'Rp 0', '0%']);
   }
 
-  // Income table rows
   const incomeRows = stats.incomeCategories.map((c, idx) => [
     `${idx + 1}`,
     c.name,
@@ -159,17 +157,16 @@ export function generateMonthlyReportPdf({
   ]);
 
   if (incomeRows.length === 0) {
-    incomeRows.push(['-', 'Tidak ada pemasukan pada bulan ini', '-', 'Rp 0', '0%']);
+    incomeRows.push(['-', 'Tidak ada pemasukan pada periode ini', '-', 'Rp 0', '0%']);
   }
 
-  // Render Income Breakdown Table
   autoTable(doc, {
     startY: yPos,
     head: [['No', 'Pemasukan Dari Mana Saja', 'Frekuensi', 'Total Nominal', 'Porsi %']],
     body: incomeRows,
     theme: 'grid',
     headStyles: {
-      fillColor: [5, 150, 105], // emerald-600
+      fillColor: [5, 150, 105],
       textColor: [255, 255, 255],
       fontSize: 8,
       fontStyle: 'bold',
@@ -189,7 +186,6 @@ export function generateMonthlyReportPdf({
     margin: { left: 14, right: 14 },
   });
 
-  // Next: Expense Breakdown Table
   const lastTableEnd = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
 
   autoTable(doc, {
@@ -198,7 +194,7 @@ export function generateMonthlyReportPdf({
     body: expenseRows,
     theme: 'grid',
     headStyles: {
-      fillColor: [225, 29, 72], // rose-600
+      fillColor: [225, 29, 72],
       textColor: [255, 255, 255],
       fontSize: 8,
       fontStyle: 'bold',
@@ -247,7 +243,7 @@ export function generateMonthlyReportPdf({
   ]);
 
   if (transactionRows.length === 0) {
-    transactionRows.push(['-', '-', 'Belum ada transaksi di bulan ini', '-', '-', '-', 'Rp 0']);
+    transactionRows.push(['-', '-', 'Belum ada transaksi pada periode ini', '-', '-', '-', 'Rp 0']);
   }
 
   autoTable(doc, {
@@ -256,7 +252,7 @@ export function generateMonthlyReportPdf({
     body: transactionRows,
     theme: 'striped',
     headStyles: {
-      fillColor: [30, 41, 59], // slate-800
+      fillColor: [30, 41, 59],
       textColor: [255, 255, 255],
       fontSize: 8,
       fontStyle: 'bold',
@@ -280,15 +276,14 @@ export function generateMonthlyReportPdf({
     margin: { left: 14, right: 14, bottom: 15 },
   });
 
-  // Footer numbering
   const totalPages = (doc as unknown as { internal: { getNumberOfPages: () => number } }).internal.getNumberOfPages();
   for (let i = 1; i <= totalPages; i++) {
     doc.setPage(i);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
-    doc.setTextColor(148, 163, 184); // slate-400
+    doc.setTextColor(148, 163, 184);
     doc.text(
-      'BukuKas Rupiah — Aplikasi Laporan Keuangan Harian & Rekap Bulanan Pribadi/Keluarga',
+      'BukuKas Rupiah — Aplikasi Laporan Keuangan Harian & Rekapitulasi Fleksibel',
       14,
       pageHeight - 8
     );
@@ -300,7 +295,7 @@ export function generateMonthlyReportPdf({
     );
   }
 
-  // Save the PDF
-  const filename = `Laporan_Keuangan_${monthName}_${year}.pdf`;
+  const safeSlug = stats.periodLabel.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+  const filename = `Laporan_Keuangan_${safeSlug}.pdf`;
   doc.save(filename);
 }

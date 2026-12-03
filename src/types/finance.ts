@@ -1,5 +1,17 @@
 export type TransactionType = 'income' | 'expense';
 
+export type PeriodMode = 'monthly' | 'custom';
+
+export type QuickRangePreset = '2w' | '1m' | '2m' | '3m' | 'custom';
+
+export interface DateRangeInfo {
+  mode: PeriodMode;
+  startDate: string; // YYYY-MM-DD
+  endDate: string;   // YYYY-MM-DD
+  label: string;     // Human-readable label, e.g. "Desember 2026" or "19 Nov – 2 Des 2026"
+  daysCount: number;
+}
+
 export interface Category {
   id: string;
   name: string;
@@ -29,9 +41,11 @@ export interface CategorySummaryItem {
   color: string;
 }
 
-export interface MonthlyStats {
-  month: number; // 0-11
-  year: number;
+export interface PeriodStats {
+  periodLabel: string;
+  startDate: string;
+  endDate: string;
+  daysCount: number;
   totalIncome: number;
   totalExpense: number;
   netBalance: number;

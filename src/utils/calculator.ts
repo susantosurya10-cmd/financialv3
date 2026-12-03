@@ -1,27 +1,29 @@
-import { Category, CategorySummaryItem, MonthlyStats, Transaction } from '../types/finance';
+import { Category, CategorySummaryItem, DateRangeInfo, PeriodStats, Transaction } from '../types/finance';
 
-export function filterTransactionsByMonth(
+export function filterTransactionsByDateRange(
   transactions: Transaction[],
-  month: number, // 0-11
-  year: number
+  startDate: string,
+  endDate: string
 ): Transaction[] {
+  if (!startDate || !endDate) return transactions;
+  const [minDate, maxDate] = startDate <= endDate ? [startDate, endDate] : [endDate, startDate];
+
   return transactions.filter((t) => {
     if (!t.date) return false;
-    const parts = t.date.split('-');
-    if (parts.length < 3) return false;
-    const tYear = parseInt(parts[0], 10);
-    const tMonth = parseInt(parts[1], 10) - 1; // 0-indexed
-    return tYear === year && tMonth === month;
+    return t.date >= minDate && t.date <= maxDate;
   });
 }
 
-export function computeMonthlyStats(
+export function computePeriodStats(
   transactions: Transaction[],
   categories: Category[],
-  month: number,
-  year: number
-): MonthlyStats {
-  const monthTransactions = filterTransactionsByMonth(transactions, month, year);
+  dateRange: DateRangeInfo
+): PeriodStats {
+  const periodTransactions = filterTransactionsByDateRange(
+    transactions,
+    dateRange.startDate,
+    dateRange.endDate
+  );
 
   let totalIncome = 0;
   let totalExpense = 0;
@@ -29,7 +31,6 @@ export function computeMonthlyStats(
   const incomeMap: Record<string, { total: number; count: number; name: string; color: string }> = {};
   const expenseMap: Record<string, { total: number; count: number; name: string; color: string }> = {};
 
-  // Build category color lookup
   const categoryLookup = new Map<string, Category>();
   categories.forEach((c) => {
     categoryLookup.set(c.id, c);
@@ -41,7 +42,7 @@ export function computeMonthlyStats(
     return found?.color || fallback;
   };
 
-  monthTransactions.forEach((t) => {
+  periodTransactions.forEach((t) => {
     const amt = Math.max(0, Number(t.amount) || 0);
     if (t.type === 'income') {
       totalIncome += amt;
@@ -73,9 +74,11 @@ export function computeMonthlyStats(
   });
 
   const netBalance = totalIncome - totalExpense;
-  const savingsRate = totalIncome > 0 ? Math.max(0, Math.round(((totalIncome - totalExpense) / totalIncome) * 100)) : 0;
+  const savingsRate =
+    totalIncome > 0
+      ? Math.max(0, Math.round(((totalIncome - totalExpense) / totalIncome) * 100))
+      : 0;
 
-  // Transform income map to sorted list
   const incomeCategories: CategorySummaryItem[] = Object.entries(incomeMap)
     .map(([id, item]) => ({
       id,
@@ -87,7 +90,6 @@ export function computeMonthlyStats(
     }))
     .sort((a, b) => b.total - a.total);
 
-  // Transform expense map to sorted list
   const expenseCategories: CategorySummaryItem[] = Object.entries(expenseMap)
     .map(([id, item]) => ({
       id,
@@ -100,13 +102,15 @@ export function computeMonthlyStats(
     .sort((a, b) => b.total - a.total);
 
   return {
-    month,
-    year,
+    periodLabel: dateRange.label,
+    startDate: dateRange.startDate,
+    endDate: dateRange.endDate,
+    daysCount: dateRange.daysCount,
     totalIncome,
     totalExpense,
     netBalance,
     savingsRate,
-    transactionCount: monthTransactions.length,
+    transactionCount: periodTransactions.length,
     incomeCategories,
     expenseCategories,
   };

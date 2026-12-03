@@ -1,22 +1,21 @@
 import React from 'react';
 import { TrendingUp, TrendingDown, Scale, Hash } from 'lucide-react';
-import { MonthlyStats } from '../types/finance';
-import { formatRupiah, MONTH_NAMES_ID } from '../utils/formatters';
+import { PeriodStats } from '../types/finance';
+import { formatRupiah } from '../utils/formatters';
 
 interface SummaryCardsProps {
-  stats: MonthlyStats;
+  stats: PeriodStats;
 }
 
 export const SummaryCards: React.FC<SummaryCardsProps> = ({ stats }) => {
   const isSurplus = stats.netBalance >= 0;
-  const monthName = MONTH_NAMES_ID[stats.month];
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       {/* 1. Total Pemasukan */}
       <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs transition-shadow hover:shadow-sm">
         <div className="flex items-center justify-between mb-3">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+          <span className="text-xs font-semibold text-slate-500">
             Total Pemasukan
           </span>
           <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -28,15 +27,15 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({ stats }) => {
         </div>
         <div className="mt-2 text-xs text-slate-500 flex items-center gap-1.5">
           <span className="text-emerald-700 font-semibold">{stats.incomeCategories.length} sumber</span>
-          <span>·</span>
-          <span>Bulan {monthName}</span>
+          <span aria-hidden="true">·</span>
+          <span className="truncate">{stats.periodLabel}</span>
         </div>
       </div>
 
       {/* 2. Total Pengeluaran */}
       <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs transition-shadow hover:shadow-sm">
         <div className="flex items-center justify-between mb-3">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+          <span className="text-xs font-semibold text-slate-500">
             Total Pengeluaran
           </span>
           <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
@@ -48,15 +47,15 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({ stats }) => {
         </div>
         <div className="mt-2 text-xs text-slate-500 flex items-center gap-1.5">
           <span className="text-rose-700 font-semibold">{stats.expenseCategories.length} pos</span>
-          <span>·</span>
-          <span>Bulan {monthName}</span>
+          <span aria-hidden="true">·</span>
+          <span className="truncate">{stats.periodLabel}</span>
         </div>
       </div>
 
       {/* 3. Saldo Bersih / Arus Kas */}
       <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs transition-shadow hover:shadow-sm">
         <div className="flex items-center justify-between mb-3">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+          <span className="text-xs font-semibold text-slate-500">
             Saldo Bersih (Arus Kas)
           </span>
           <div
@@ -82,7 +81,7 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({ stats }) => {
           >
             {isSurplus ? 'Surplus (Hemat)' : 'Defisit (Minus)'}
           </span>
-          <span>·</span>
+          <span aria-hidden="true">·</span>
           <span>{stats.savingsRate}% tabungan</span>
         </div>
       </div>
@@ -90,7 +89,7 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({ stats }) => {
       {/* 4. Total Transaksi */}
       <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs transition-shadow hover:shadow-sm">
         <div className="flex items-center justify-between mb-3">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+          <span className="text-xs font-semibold text-slate-500">
             Total Transaksi
           </span>
           <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -102,7 +101,7 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({ stats }) => {
           <span className="text-sm font-normal text-slate-500">Catatan</span>
         </div>
         <div className="mt-2 text-xs text-slate-500 flex items-center gap-1.5">
-          <span>Tercatat pada {monthName} {stats.year}</span>
+          <span className="truncate">Rentang {stats.daysCount} hari</span>
         </div>
       </div>
     </div>

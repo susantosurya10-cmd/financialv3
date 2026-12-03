@@ -1,13 +1,12 @@
 import React, { useState, useMemo } from 'react';
 import { Search, Filter, Edit2, Trash2, ArrowUpRight, ArrowDownRight, Plus, Download } from 'lucide-react';
 import { Category, Transaction } from '../types/finance';
-import { formatDateShort, formatRupiah, MONTH_NAMES_ID } from '../utils/formatters';
+import { formatDateShort, formatRupiah } from '../utils/formatters';
 
 interface TransactionListProps {
   transactions: Transaction[];
   categories: Category[];
-  selectedMonth: number;
-  selectedYear: number;
+  periodLabel: string;
   onOpenAddModal: () => void;
   onEditTransaction: (tx: Transaction) => void;
   onDeleteTransaction: (id: string) => void;
@@ -19,8 +18,7 @@ interface TransactionListProps {
 export const TransactionList: React.FC<TransactionListProps> = ({
   transactions,
   categories,
-  selectedMonth,
-  selectedYear,
+  periodLabel,
   onOpenAddModal,
   onEditTransaction,
   onDeleteTransaction,
@@ -32,22 +30,16 @@ export const TransactionList: React.FC<TransactionListProps> = ({
   const [typeFilter, setTypeFilter] = useState<'all' | 'income' | 'expense'>('all');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
-  const monthName = MONTH_NAMES_ID[selectedMonth];
-
-  // Filter transactions
   const filteredTransactions = useMemo(() => {
     return transactions.filter((tx) => {
-      // Type filter
       if (typeFilter !== 'all' && tx.type !== typeFilter) {
         return false;
       }
 
-      // Category filter
       if (selectedCategoryFilter && tx.categoryId !== selectedCategoryFilter && tx.categoryName !== selectedCategoryFilter) {
         return false;
       }
 
-      // Search query (notes, category, wallet)
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
         const matchNotes = (tx.notes || '').toLowerCase().includes(query);
@@ -63,7 +55,6 @@ export const TransactionList: React.FC<TransactionListProps> = ({
     });
   }, [transactions, typeFilter, selectedCategoryFilter, searchQuery]);
 
-  // Sort descending by date, then by creation time
   const sortedTransactions = useMemo(() => {
     return [...filteredTransactions].sort((a, b) => {
       const dateA = new Date(a.date).getTime();
@@ -88,21 +79,23 @@ export const TransactionList: React.FC<TransactionListProps> = ({
               Riwayat Transaksi Harian
             </h3>
             <p className="text-xs text-slate-500">
-              Menampilkan transaksi bulan <strong className="text-slate-800">{monthName} {selectedYear}</strong> ({sortedTransactions.length} transaksi)
+              Menampilkan transaksi periode <strong className="text-slate-800">{periodLabel}</strong> ({sortedTransactions.length} transaksi)
             </p>
           </div>
 
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={onDownloadPdf}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 text-emerald-600" />
               <span>Ekspor PDF</span>
             </button>
             <button
+              type="button"
               onClick={onOpenAddModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-2xs"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Tambah Baru</span>
@@ -112,7 +105,6 @@ export const TransactionList: React.FC<TransactionListProps> = ({
 
         {/* Filter Toolbar */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          {/* Search Input */}
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -124,6 +116,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
             />
             {searchQuery && (
               <button
+                type="button"
                 onClick={() => setSearchQuery('')}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600 cursor-pointer"
               >
@@ -132,11 +125,11 @@ export const TransactionList: React.FC<TransactionListProps> = ({
             )}
           </div>
 
-          {/* Segmented Type Filter */}
           <div className="flex items-center p-1 bg-slate-100 rounded-lg shrink-0">
             <button
+              type="button"
               onClick={() => setTypeFilter('all')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                 typeFilter === 'all'
                   ? 'bg-white text-slate-900 shadow-2xs font-semibold'
                   : 'text-slate-600 hover:text-slate-900'
@@ -145,8 +138,9 @@ export const TransactionList: React.FC<TransactionListProps> = ({
               Semua
             </button>
             <button
+              type="button"
               onClick={() => setTypeFilter('expense')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                 typeFilter === 'expense'
                   ? 'bg-white text-rose-700 shadow-2xs font-semibold'
                   : 'text-slate-600 hover:text-slate-900'
@@ -155,8 +149,9 @@ export const TransactionList: React.FC<TransactionListProps> = ({
               Pengeluaran
             </button>
             <button
+              type="button"
               onClick={() => setTypeFilter('income')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                 typeFilter === 'income'
                   ? 'bg-white text-emerald-700 shadow-2xs font-semibold'
                   : 'text-slate-600 hover:text-slate-900'
@@ -166,7 +161,6 @@ export const TransactionList: React.FC<TransactionListProps> = ({
             </button>
           </div>
 
-          {/* Category Dropdown Filter */}
           <div className="flex items-center gap-1.5 shrink-0">
             <Filter className="w-3.5 h-3.5 text-slate-400" />
             <select
@@ -220,12 +214,10 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                     key={tx.id}
                     className="hover:bg-slate-50/80 transition-colors group"
                   >
-                    {/* Tanggal */}
-                    <td className="py-3.5 px-4 font-mono text-xs text-slate-600 whitespace-nowrap">
+                    <td className="py-3.5 px-4 font-mono text-xs text-slate-600 whitespace-nowrap tabular-nums">
                       {formatDateShort(tx.date)}
                     </td>
 
-                    {/* Kategori */}
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-2">
                         <div
@@ -247,19 +239,16 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                       </div>
                     </td>
 
-                    {/* Keterangan */}
                     <td className="py-3.5 px-4 text-slate-700">
                       <p className="line-clamp-1">{tx.notes || '-'}</p>
                     </td>
 
-                    {/* Dompet/Akun */}
                     <td className="py-3.5 px-4 text-slate-600 whitespace-nowrap">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs bg-slate-100 text-slate-700">
+                      <span className="text-xs font-medium text-slate-600">
                         {tx.wallet || 'Kas Fisik'}
                       </span>
                     </td>
 
-                    {/* Nominal */}
                     <td className="py-3.5 px-4 text-right whitespace-nowrap font-mono tabular-nums font-bold">
                       <span
                         className={
@@ -270,10 +259,10 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                       </span>
                     </td>
 
-                    {/* Aksi */}
                     <td className="py-3.5 px-4 text-center whitespace-nowrap">
                       <div className="flex items-center justify-center gap-1">
                         <button
+                          type="button"
                           onClick={() => onEditTransaction(tx)}
                           title="Ubah Transaksi"
                           className="p-1.5 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
@@ -281,6 +270,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
                         <button
+                          type="button"
                           onClick={() => setConfirmDeleteId(tx.id)}
                           title="Hapus Transaksi"
                           className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer"
@@ -305,9 +295,10 @@ export const TransactionList: React.FC<TransactionListProps> = ({
             <p className="text-xs text-slate-500 max-w-sm mx-auto mb-4">
               {searchQuery || selectedCategoryFilter || typeFilter !== 'all'
                 ? 'Tidak ada data yang cocok dengan filter atau kata kunci pencarian.'
-                : `Belum ada catatan keuangan untuk bulan ${monthName} ${selectedYear}. Tambahkan catatan transaksi harian pertama Anda.`}
+                : `Belum ada catatan keuangan untuk periode ${periodLabel}. Tambahkan catatan transaksi harian pertama Anda.`}
             </p>
             <button
+              type="button"
               onClick={onOpenAddModal}
               className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors cursor-pointer"
             >
@@ -330,12 +321,14 @@ export const TransactionList: React.FC<TransactionListProps> = ({
             </p>
             <div className="flex items-center justify-end gap-3">
               <button
+                type="button"
                 onClick={() => setConfirmDeleteId(null)}
                 className="px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
               >
                 Batal
               </button>
               <button
+                type="button"
                 onClick={() => handleDelete(confirmDeleteId)}
                 className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors cursor-pointer"
               >
